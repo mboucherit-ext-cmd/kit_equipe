@@ -4,7 +4,7 @@
     "datagouv": {
       "url": "https://mcp.data.gouv.fr/mcp",
       "enabled": true,
-      "include": ["search_datasets", "list_dataset_resources", "query_resource_data", "search_dataservices", "get_dataservice_openapi_spec"]
+      "include": ["search_datasets", "list_dataset_resources", "query_resource_data"]
     }
   }
 }
