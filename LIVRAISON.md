@@ -7,29 +7,44 @@
 
 | Rôle | Nom |
 |---|---|
-| Manager | |
-| Data Scientists | |
+| Manager | _à compléter_ |
+| Data Scientists | _à compléter_ |
 
 ## Variables d'environnement nécessaires
 
-Hors LLM et base (imposés par le jury). Les **valeurs** des clés s'envoient en message privé à l'organisation, jamais dans le dépôt.
+Hors LLM et base (imposés par le jury). Aucune clé supplémentaire n'est nécessaire.
 
 | Variable | À quoi elle sert | Obligatoire ? |
 |---|---|---|
-| _ex. `PAPPERS_API_KEY`_ | _serveur MCP Pappers_ | _non : le bot fonctionne sans, moins bien_ |
+| _aucune_ | Toutes les sources externes utilisées sont publiques et sans clé | non |
 
-Réglages de l'agent modifiés (`AGENT_MAX_TURNS`, `MAX_TOOL_OUTPUT_CHARS`…) : mettez la valeur voulue **par défaut dans `src/config.py`**, pas seulement dans `.env`.
+Réglages de l'agent : valeurs par défaut dans `src/config.py` (`AGENT_MAX_TURNS` = 8, `MAX_TOOL_OUTPUT_CHARS` = 12000), inchangées à ce jour.
 
 ## Sources externes et serveurs MCP utilisés
 
-- 
+- **Sirene** : API publique `recherche-entreprises.api.gouv.fr` (outil `search_entreprise`), sans clé.
+- **FINESS** : copie embarquée (outil `search_finess`).
+- **Registre national des gels des avoirs (DG Trésor)** : copie embarquée (outil `search_gel_avoirs`).
+- **Annuaire Santé (RPPS)** : serveur MCP data.gouv (`https://mcp.data.gouv.fr/mcp`), outils `search_datasets`, `list_dataset_resources`, `query_resource_data` uniquement. Ressource « personne-activité » `fffda7e9-0ea2-4c35-bba0-4496f3af935d`, filtre sur `Numéro FINESS site`. Contient des noms de vrais professionnels : ne jamais les recopier.
+- **BODACC** : _à compléter par le lot « prestataires » (outil `search_bodacc`, API DILA, sans clé)_.
 
 ## Données embarquées (`data/enrichi/`)
 
 | Fichier | Source | Date d'extraction |
 |---|---|---|
-| `finess_etablissements.csv` | data.gouv.fr (FINESS) | |
+| `finess_etablissements.csv` | data.gouv.fr (FINESS), établissements ouverts uniquement | 2026-05-12 (téléchargé le 2026-11-12) |
+| `gels_avoirs.json` | DG Trésor, `gels-avoirs.dgtresor.gouv.fr` (dernière publication JSON) | publication du 2026-12-01 |
+
+## Prompt et comportement
+
+- `prompts/system.md` : sections Annuaire Santé (RPPS), Repères réglementaires (résiliation infra-annuelle, art. 22 RGPD, notification CNIL 72 h, droit d'accès, conservation LCB-FT) et Abstention (`Réponse courte: inconnu`).
+- `src/agent.py` : une valeur « inconnu (explication…) » est traitée comme une abstention.
 
 ## Limites connues
 
-- 
+- Le corpus réglementaire se limite aux repères du prompt : pas d'indexation des codes (RGPD, Code de la mutualité, Code des assurances, CMF).
+- Le registre des gels est une copie figée : une personne inscrite après le 2026-12-01 n'est pas détectée.
+- Le RPPS est interrogé par nombre de lignes d'activité, pas par professionnels distincts.
+- FINESS ne liste que les établissements ouverts et peut être en retard sur Sirene.
+- Le juge LLM du dev set fait varier certaines notes (D14, D18) d'une exécution à l'autre.
+- Score sur le dev set avant intégration du lot « prestataires » : 88,5 (D24 et D25 non résolues).
