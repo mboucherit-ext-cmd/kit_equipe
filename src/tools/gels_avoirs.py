@@ -96,3 +96,107 @@ def search_gel_avoirs(name: str, limit: int = 5) -> dict:
         "match_count": len(found),
         "rows": [{k: v for k, v in e.items() if k != "_search"} for e in found[:limit]],
     }
+
+
+@lru_cache(maxsize=1)
+def _persons_index() -> dict[tuple[str, str], list[dict]]:
+    """(nom, prénom) normalisés -> entrées « Personne physique » du registre (nom officiel, prénoms, alias)."""
+    index: dict[tuple[str, str], list[dict]] = {}
+    for e in _registre()[1]:
+        if e["nature"] != "Personne physique":
+            continue
+        last = _norm(e["nom"])
+        firsts = {w for p in e["prenoms"] for w in _norm(p).split()}
+        for a in e["alias"]:  # alias latins : « Prénom NOM » dans n'importe quel ordre
+            words = _norm(a).split()
+            if len(words) >= 2 and all(w.isascii() for w in words):
+                for i, w in enumerate(words):
+                    index.setdefault((w, words[0] if i else words[-1]), []).append(e)
+        for f in firsts:
+            index.setdefault((last, f), []).append(e)
+    return index
+
+
+def _birth_status(insured_birth: str, naissances: list[str]) -> str:
+    """'date' si la date complète concorde, 'annee' si seule l'année concorde, 'non' sinon, 'inconnue'."""
+    if not naissances:
+        return "inconnue"
+    try:
+        y, m, d = insured_birth[:10].split("-")
+    except ValueError:
+        return "inconnue"
+    status = "non"
+    for n in naissances:
+        parts = n.split("/")
+        if parts[-1] != y:
+            continue
+        status = "annee" if status == "non" else status
+        if len(parts) == 3 and parts[0].zfill(2) == d and parts[1].zfill(2) == m:
+            return "date"
+    return status
+
+
+@tool
+def screen_insured_against_asset_freeze(require_birth_match: bool = False, limit: int = 25) -> dict:
+    """
+    Screen ALL insured persons of the internal database (table insured_persons) against
+    the embedded national asset-freeze register (DG Trésor), in one call. Use it for
+    questions such as "how many insureds appear in the asset-freeze register?" or
+    "which insureds are sanctioned?". A hit means the insured's last name and first name
+    (accent/case-insensitive, any first name of the register entry, Latin aliases included)
+    match a natural-person entry. Each hit carries a birth-date check:
+    'date' (full date of birth identical), 'annee' (only the year identical),
+    'non' (different birth date: probably a homonym) or 'inconnue' (register has no birth date).
+
+    Parameters
+    ----------
+    require_birth_match : bool, optional
+        If true, only count hits whose birth date is confirmed ('date', or 'annee'
+        when the register only gives a year). Default false (name match only).
+    limit : int, optional
+        Maximum number of hits listed (default 25, max 200).
+
+    Returns
+    -------
+    dict
+        publication_date, insured_screened, hit counts (name_matches, birth_confirmed,
+        probable_homonyms) and the listed hits (insured_id, register id, birth check).
+    """
+    from ..memory import MEMORY
+
+    if not GELS_FILE.exists():
+        return {"error": "Registre des gels absent : data/enrichi/gels_avoirs.json"}
+    persons = MEMORY.get("insured_persons")
+    index = _persons_index()
+    hits = []
+    for r in persons[["insured_id", "first_name", "last_name", "birth_date"]].itertuples(index=False):
+        first = _norm(r.first_name or "").split()
+        last = _norm(r.last_name or "")
+        if not first or not last:
+            continue
+        seen = set()
+        for f in first:
+            for e in index.get((last, f), []):
+                if e["id"] in seen:
+                    continue
+                seen.add(e["id"])
+                hits.append({
+                    "insured_id": r.insured_id,
+                    "register_id": e["id"],
+                    "register_name": f"{e['nom']} {' '.join(e['prenoms'])}".strip(),
+                    "birth_check": _birth_status(str(r.birth_date or ""), e["naissance"]),
+                    "fondement_juridique": e["fondement_juridique"][:1],
+                })
+    add_source("data/enrichi/gels_avoirs.json (registre national des gels des avoirs, DG Trésor)")
+    confirmed = [h for h in hits if h["birth_check"] in ("date", "annee")]
+    kept = confirmed if require_birth_match else hits
+    limit = max(1, min(int(limit), 200))
+    return {
+        "publication_date": _registre()[0],
+        "insured_screened": int(len(persons)),
+        "name_matches": len({h["insured_id"] for h in hits}),
+        "birth_confirmed": len({h["insured_id"] for h in confirmed}),
+        "probable_homonyms": len({h["insured_id"] for h in hits} - {h["insured_id"] for h in confirmed}),
+        "insured_ids": sorted({h["insured_id"] for h in kept}),
+        "hits": kept[:limit],
+    }

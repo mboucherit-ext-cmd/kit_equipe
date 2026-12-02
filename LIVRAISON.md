@@ -1,4 +1,4 @@
-# Livraison — <nom de l'équipe>
+# Livraison — Trois petits chats
 
 > À remplir avant de poser le tag `livraison` (voir « Livraison » dans le README).
 > Le jury lance votre bot **sans votre `.env`** : tout ce qui n'est pas écrit ici ou dans le code n'existera pas.
@@ -7,8 +7,8 @@
 
 | Rôle | Nom |
 |---|---|
-| Manager | _à compléter_ |
-| Data Scientists | _à compléter_ |
+| Manager | _à préciser_ |
+| Membres (initiales) | M, T, M, Y, D, R |
 
 ## Variables d'environnement nécessaires
 
@@ -24,7 +24,7 @@ Réglages de l'agent : valeurs par défaut dans `src/config.py` (`AGENT_MAX_TURN
 
 - **Sirene** : API publique `recherche-entreprises.api.gouv.fr` (outil `search_entreprise`), sans clé.
 - **FINESS** : copie embarquée (outil `search_finess`).
-- **Registre national des gels des avoirs (DG Trésor)** : copie embarquée (outil `search_gel_avoirs`).
+- **Registre national des gels des avoirs (DG Trésor)** : copie embarquée (outils `search_gel_avoirs` et `screen_insured_against_asset_freeze`, ce dernier croise tous les adhérents avec le registre, nom + prénom + date de naissance).
 - **Annuaire Santé (RPPS)** : serveur MCP data.gouv (`https://mcp.data.gouv.fr/mcp`), outils `search_datasets`, `list_dataset_resources`, `query_resource_data` uniquement. Ressource « personne-activité » `fffda7e9-0ea2-4c35-bba0-4496f3af935d`, filtre sur `Numéro FINESS site`. Contient des noms de vrais professionnels : ne jamais les recopier.
 - **BODACC** : _à compléter par le lot « prestataires » (outil `search_bodacc`, API DILA, sans clé)_.
 
