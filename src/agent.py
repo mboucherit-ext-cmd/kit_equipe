@@ -32,7 +32,11 @@ def split_short_answer(text: str) -> tuple[str, str | None]:
     last = matches[-1]
     value = last.group(1).strip().strip("`*").strip()
     body = (text[: last.start()] + text[last.end():]).strip()
-    return body, (None if value.lower() in UNKNOWN_VALUES else value)
+    low = value.lower()
+    # « inconnu (explication...) » reste une abstention
+    if low in UNKNOWN_VALUES or re.match(r"^(inconnue?|je ne sais pas)\b", low):
+        return body, None
+    return body, value
 
 
 def describe_tables() -> str:
