@@ -7,7 +7,7 @@
 
 | Rôle | Nom |
 |---|---|
-| Manager | _à préciser_ |
+| Manager | D |
 | Membres (initiales) | M, T, M, Y, D, R |
 
 ## Variables d'environnement nécessaires
