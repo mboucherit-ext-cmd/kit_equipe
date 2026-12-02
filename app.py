@@ -41,8 +41,8 @@ st.session_state.setdefault("messages", [])
 
 
 def render_details(details: dict) -> None:
-    if details.get("value"):
-        st.markdown(f"**Réponse courte :** `{details['value']}`")
+    # Abstention : l'agent renvoie value=None, on affiche « inconnu ».
+    st.markdown(f"**Réponse courte :** `{details.get('value') or 'inconnu'}`")
     usage = details.get("usage", {})
     with st.expander(
         f"{len(details.get('tool_calls', []))} outil(s) · {len(details.get('sources', []))} source(s) · "
