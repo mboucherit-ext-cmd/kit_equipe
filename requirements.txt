@@ -1,0 +1,9 @@
+# Dépendances du projet (équivalent de [project].dependencies dans pyproject.toml)
+# Installation dans l'environnement conda py310 : voir README_CONDA.md
+# Les versions exactes sont choisies par pip pour rester compatibles avec Python 3.10
+# (ex. pandas 2.x, car pandas 3.x exige Python >= 3.11).
+mcp>=1.2.0
+openai>=2.21.0
+pandas>=2.2
+python-dotenv>=1.0
+streamlit>=1.40
