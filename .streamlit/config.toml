@@ -1,0 +1,9 @@
+# Palette Groupe VYV (violets relevés dans le logo de groupe-vyv.fr)
+[theme]
+base = "light"
+primaryColor = "#4F2784"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f2f9"
+textColor = "#2a2238"
+font = "sans serif"
+baseRadius = "medium"
